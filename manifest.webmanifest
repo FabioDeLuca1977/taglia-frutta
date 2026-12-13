@@ -1,7 +1,7 @@
 {
-  "name": "Taglia la frutta, Franci!",
-  "short_name": "Taglia frutta",
-  "description": "Taglia la frutta che salta ed evita le bombe.",
+  "name": "I giochi di Franci",
+  "short_name": "Giochi Franci",
+  "description": "I giochi di Franci, tutti in un posto.",
   "lang": "it",
   "start_url": "./",
   "scope": "./",

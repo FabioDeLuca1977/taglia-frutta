@@ -2,670 +2,122 @@
 <html lang="it">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
-<title>Taglia la frutta, Franci!</title>
-<meta name="claude:search" content="Gioco per bambini in cui si taglia la frutta che salta sullo schermo trascinando il dito o il mouse, evitando le bombe. Ogni frutto vale un punto, tre cuori di vita, combo e record. Grafica a cartone colorata su un banco del mercato in legno. Gioco arcade di taglio della frutta, fruit slicing game.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>I giochi di Franci</title>
+<meta name="claude:search" content="Pagina iniziale dei giochi di Franci: una griglia di grandi riquadri colorati, uno per gioco, da toccare per iniziare a giocare. Sfondo in legno in stile cartone. Menu di giochi per bambini.">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#3a2414">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="Taglia frutta">
+<meta name="apple-mobile-web-app-title" content="Giochi Franci">
 <link rel="apple-touch-icon" href="assets/icon-apple.png">
 <link rel="icon" href="assets/icon-192.png">
 <style>
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-  html, body {
-    margin: 0; height: 100%; overflow: hidden;
-    background: #3a2414 url(assets/background.jpg) center / cover no-repeat;
-    font-family: "Trebuchet MS", "Segoe UI", system-ui, sans-serif;
-    font-weight: 900; color: #fff;
-    user-select: none; -webkit-user-select: none; touch-action: none;
+  html { height: 100%; }
+  body {
+    margin: 0; min-height: 100%;
+    /* se esiste assets/home/sfondo.jpg viene usato, altrimenti resta il banco del mercato */
+    background: url(assets/home/sfondo.jpg) center / cover fixed no-repeat, #3a2414 url(assets/background.jpg) center / cover fixed no-repeat;
+    font-family: "Trebuchet MS", "Segoe UI", system-ui, sans-serif; font-weight: 900; color: #fff;
+    user-select: none; -webkit-user-select: none;
   }
-  body::before { content: ""; position: fixed; inset: 0; background: rgba(20, 10, 0, .38); }
-  canvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; cursor: crosshair; }
-
-  .hud {
-    position: fixed; top: max(12px, env(safe-area-inset-top)); left: 14px; right: 14px;
-    display: flex; align-items: center; gap: 14px; pointer-events: none;
-    text-shadow: 0 3px 0 rgba(0, 0, 0, .45);
+  main {
+    min-height: 100vh; min-height: 100dvh;
+    padding: max(22px, env(safe-area-inset-top)) 18px max(26px, env(safe-area-inset-bottom));
+    background: rgba(20, 10, 0, .4);
+    display: flex; flex-direction: column; align-items: center; gap: clamp(16px, 4vh, 34px);
   }
-  .hud[hidden] { display: none; }
-  .hud img { height: 44px; width: auto; display: block; }
-  .score { display: flex; align-items: center; gap: 8px; font-size: 40px; line-height: 1; }
-  .time { font-size: 32px; line-height: 1; font-variant-numeric: tabular-nums; }
-  .time.low { color: #ff5a4d; }
-  @media (max-width: 520px) {
-    .hud { gap: 8px; left: 8px; right: 8px; }
-    .hud img { height: 30px; }
-    .score { font-size: 28px; gap: 5px; }
-    .time { font-size: 22px; }
-    .hud button { font-size: 22px; }
-  }
-  .seg { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
-  .seg .alt.sel { background: #f0700a; box-shadow: inset 0 0 0 3px #ffd83a; }
-  #settings { justify-content: flex-start; overflow-y: auto; touch-action: pan-y; gap: 12px; }
-  #settings::before, #settings::after { content: ""; flex: 1; }
-  .hearts { display: flex; gap: 4px; margin-left: auto; }
-  .hearts img { transition: transform .25s, filter .25s, opacity .25s; }
-  .hearts img.lost { filter: grayscale(1) brightness(.5); opacity: .55; transform: scale(.8); }
-  .hud button {
-    pointer-events: auto; border: 0; background: none; padding: 0; cursor: pointer;
-    font: inherit; color: inherit; font-size: 30px; line-height: 1;
-  }
-  .hud button:active { transform: scale(.9); }
-
-  .screen {
-    position: fixed; inset: 0; display: none; flex-direction: column;
-    align-items: center; justify-content: center; gap: 18px; padding: 24px; text-align: center;
-    background: rgba(20, 10, 0, .45);
-  }
-  .screen.on { display: flex; }
   h1 {
-    margin: 0; font-size: clamp(38px, 9vw, 84px); line-height: 1.02; color: #ffd83a;
+    margin: 0; text-align: center; font-size: clamp(34px, 8vw, 72px); line-height: 1.05; color: #ffd83a;
     -webkit-text-stroke: 2px #7a3b00; text-shadow: 0 6px 0 #7a3b00, 0 10px 18px rgba(0, 0, 0, .5);
   }
-  .screen p { margin: 0; font-size: clamp(18px, 3.6vw, 28px); text-shadow: 0 2px 0 rgba(0, 0, 0, .5); }
-  .big { font-size: clamp(30px, 6vw, 52px) !important; }
-  .hint { display: flex; gap: 26px; align-items: center; flex-wrap: wrap; justify-content: center; }
-  .hint span { display: flex; align-items: center; gap: 10px; }
-  .hint img { height: 62px; }
-  .mascot { display: none; max-height: 26vh; max-width: 60vw; filter: drop-shadow(0 8px 10px rgba(0, 0, 0, .5)); }
-  .mascot.on { display: block; animation: bob 1.6s ease-in-out infinite; }
-  @keyframes bob { 50% { transform: translateY(-10px) rotate(2deg); } }
-  .play {
-    border: 0; cursor: pointer; font: inherit; color: #fff;
-    font-size: clamp(26px, 5.5vw, 44px); padding: .45em 1.5em; border-radius: 999px;
-    background: linear-gradient(#ff9a2e, #f0600a);
-    box-shadow: 0 7px 0 #a63c00, 0 14px 22px rgba(0, 0, 0, .45);
-    text-shadow: 0 3px 0 rgba(0, 0, 0, .3);
+  .grid {
+    width: 100%; max-width: 980px; display: grid; gap: clamp(14px, 3vw, 26px);
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr));
   }
-  .alt {
-    border: 0; cursor: pointer; font: inherit; color: #fff; font-size: clamp(17px, 3.2vw, 24px);
-    padding: .5em 1.1em; border-radius: 999px; background: rgba(0, 0, 0, .45);
-    box-shadow: inset 0 0 0 3px rgba(255, 255, 255, .35);
+  @media (max-width: 460px) { .grid { grid-template-columns: 1fr 1fr; } }
+  .card {
+    position: relative; display: flex; flex-direction: column; text-decoration: none; color: #fff;
+    border-radius: 26px; overflow: hidden; background: var(--c, #f0700a);
+    box-shadow: 0 8px 0 rgba(0, 0, 0, .35), 0 16px 24px rgba(0, 0, 0, .4), inset 0 0 0 4px rgba(255, 255, 255, .35);
+    transition: transform .12s;
   }
-  .alt:active { transform: scale(.96); }
-  .panel {
-    width: 100%; max-width: 520px; padding: 18px 20px; border-radius: 24px;
-    background: rgba(50, 24, 8, .88); box-shadow: inset 0 0 0 3px rgba(255, 216, 58, .35);
-    display: flex; flex-direction: column; gap: 12px; align-items: center;
+  a.card:active { transform: translateY(5px) scale(.98); }
+  a.card:focus-visible { outline: 5px solid #fff; outline-offset: 3px; }
+  .cover { aspect-ratio: 1; display: flex; align-items: center; justify-content: center; font-size: clamp(64px, 16vw, 120px); line-height: 1; }
+  .cover img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .cover img.sprite { width: 68%; height: 68%; object-fit: contain; filter: drop-shadow(0 8px 8px rgba(0, 0, 0, .35)); }
+  .name {
+    padding: .55em .5em .65em; text-align: center; font-size: clamp(17px, 3.4vw, 26px); line-height: 1.1;
+    background: rgba(0, 0, 0, .28); text-shadow: 0 2px 0 rgba(0, 0, 0, .4);
   }
-  .row { display: flex; align-items: center; gap: 12px; width: 100%; font-size: 32px; }
-  .row input { flex: 1; height: 36px; accent-color: #ff8a1a; cursor: pointer; }
-  .avoid { display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; }
-  .avoid div { position: relative; width: 76px; height: 76px; }
-  .avoid img { width: 100%; height: 100%; object-fit: contain; }
-  .avoid button {
-    position: absolute; top: -8px; right: -8px; width: 30px; height: 30px; border-radius: 50%;
-    border: 2px solid #fff; background: #d6151d; color: #fff; font: inherit; font-size: 16px;
-    line-height: 1; cursor: pointer; padding: 0;
+  .soon { filter: saturate(.45) brightness(.72); }
+  .soon::after {
+    content: "Presto!"; position: absolute; top: 14px; right: -36px; transform: rotate(35deg);
+    background: #ffd83a; color: #7a3b00; padding: 4px 44px; font-size: clamp(13px, 2.6vw, 18px);
+    box-shadow: 0 3px 6px rgba(0, 0, 0, .4);
   }
-  .small { font-size: clamp(13px, 2.4vw, 16px) !important; font-weight: 400; opacity: .85; }
-  .play:active { transform: translateY(5px); box-shadow: 0 2px 0 #a63c00, 0 6px 10px rgba(0, 0, 0, .45); }
 </style>
 </head>
 <body>
-<canvas id="c"></canvas>
-
-<div class="hud" id="hud" hidden>
-  <div class="score"><img src="assets/star.png" alt=""><span id="score">0</span></div>
-  <div class="time" id="time"></div>
-  <div class="hearts" id="hearts"></div>
-  <button id="mute" aria-label="Audio">🔊</button>
-  <button id="pause" aria-label="Pausa"><img src="assets/pause.png" alt="Pausa"></button>
-</div>
-
-<div class="screen on" id="start">
-  <img class="mascot" alt="">
-  <h1>Taglia la frutta,<br>Franci!</h1>
-  <div class="hint">
-    <span><img src="assets/watermelon.png" alt=""><p>Taglia la frutta</p></span>
-    <span><img src="assets/bomb.png" alt=""><p>Non toccare le bombe!</p></span>
-  </div>
-  <p id="bestStart"></p>
-  <button class="play" id="btnStart">Gioca</button>
-  <button class="alt" id="btnSettings1">⚙️ Impostazioni</button>
-</div>
-
-<div class="screen" id="paused">
-  <h1>Pausa</h1>
-  <button class="play" id="btnResume">Continua</button>
-  <button class="alt" id="btnSettings2">⚙️ Impostazioni</button>
-</div>
-
-<div class="screen" id="settings">
-  <h1>Impostazioni</h1>
-  <div class="panel">
-    <p>Velocità: <span id="speedLabel"></span></p>
-    <div class="row"><span>🐢</span><input type="range" id="speed" min="0.4" max="1.6" step="0.1" aria-label="Velocità"><span>🐇</span></div>
-    <p>Durata della partita</p>
-    <div class="seg" id="durations"></div>
-  </div>
-  <div class="panel">
-    <p>Da non tagliare</p>
-    <div class="avoid" id="avoidList"></div>
-    <label class="alt" id="addLabel">＋ Aggiungi una foto<input type="file" id="addAvoid" accept="image/*" hidden></label>
-    <p class="small">Le foto restano solo su questo dispositivo.</p>
-  </div>
-  <button class="play" id="btnBack">Fatto</button>
-</div>
-
-<div class="screen" id="over">
-  <img class="mascot" alt="">
-  <h1 id="overTitle">Bravo Franci!</h1>
-  <p class="big">Frutti tagliati: <span id="finalScore">0</span></p>
-  <p id="bestOver"></p>
-  <button class="play" id="btnAgain">Gioca ancora</button>
-</div>
+<main>
+  <h1>I giochi di Franci</h1>
+  <div class="grid" id="grid"></div>
+</main>
 
 <script>
 (() => {
   'use strict';
 
-  // ---------- Impostazioni facili da cambiare ----------
-  const LIVES = 3;                 // cuori a disposizione
-  const MISS_COSTS_LIFE = false;   // true = un frutto non tagliato fa perdere un cuore
-  const FRUITS = [
-    { id: 'apple',      splash: 'red',    size: 1.00 },
-    { id: 'banana',     splash: 'yellow', size: 1.10 },
-    { id: 'orange',     splash: 'orange', size: 1.00 },
-    { id: 'pineapple',  splash: 'yellow', size: 1.25 },
-    { id: 'strawberry', splash: 'red',    size: 0.90 },
-    { id: 'watermelon', splash: 'red',    size: 1.25 },
-    { id: 'kiwi',       splash: 'green',  size: 0.90 },
-    { id: 'peach',      splash: 'orange', size: 0.95 },
+  // ---------- L'elenco dei giochi: per aggiungerne uno basta una riga ----------
+  // page: la pagina del gioco (se manca, il riquadro compare come "Presto!")
+  // La copertina è assets/home/<id>.png (o .jpg); se non c'è si usa "sprite" o l'emoji.
+  const GAMES = [
+    { id: 'frutta', name: 'Taglia la frutta',      page: 'frutta.html', color: '#f0700a', sprite: 'assets/watermelon.png', emoji: '🍉' },
+    { id: 'mostro', name: 'Il mostro mangione',    page: null,          color: '#7b4bd6', emoji: '👾' },
+    { id: 'biglie', name: 'La pista delle biglie', page: null,          color: '#1f8fd6', emoji: '🔵' },
+    { id: 'memory', name: 'Memory degli animali',  page: null,          color: '#2fa84f', emoji: '🐶' },
   ];
-  const JUICE = { red: '#ff2b3a', orange: '#ff8a1a', yellow: '#ffd91a', green: '#7ed321' };
 
-  // Salvataggi: se il browser li blocca, il gioco funziona lo stesso
-  const store = {
-    get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
-    set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} },
-  };
+  const grid = document.getElementById('grid');
+  for (const g of GAMES) {
+    const card = document.createElement(g.page ? 'a' : 'div');
+    card.className = 'card' + (g.page ? '' : ' soon');
+    card.style.setProperty('--c', g.color);
+    if (g.page) card.href = g.page; else card.setAttribute('aria-disabled', 'true');
 
-  // ---------- Immagini ----------
-  const names = ['bomb', 'explosion', 'splash_red', 'splash_orange', 'splash_yellow', 'splash_green'];
-  for (const f of FRUITS) names.push(f.id, f.id + '_a', f.id + '_b');
-  const img = {};
-  let pendingImages = names.length;
-  for (const n of names) {
-    const im = new Image();
-    im.onload = im.onerror = () => { pendingImages--; };
-    im.src = 'assets/' + n + '.png';
-    img[n] = im;
+    const cover = document.createElement('div');
+    cover.className = 'cover';
+    cover.textContent = g.emoji;
+    const name = document.createElement('div');
+    name.className = 'name';
+    name.textContent = g.name;
+    card.append(cover, name);
+    grid.appendChild(card);
+
+    // prova le copertine in ordine e usa la prima che esiste
+    const options = [
+      ['assets/home/' + g.id + '.png', ''], ['assets/home/' + g.id + '.jpg', ''],
+      ...(g.sprite ? [[g.sprite, 'sprite']] : []),
+    ];
+    (function tryNext(i) {
+      if (i >= options.length) return;
+      const im = new Image();
+      im.alt = '';
+      im.className = options[i][1];
+      im.onload = () => { cover.textContent = ''; cover.appendChild(im); };
+      im.onerror = () => tryNext(i + 1);
+      im.src = options[i][0];
+    })(0);
   }
 
-  // ---------- Canvas ----------
-  const canvas = document.getElementById('c');
-  const ctx = canvas.getContext('2d');
-  let W = 0, H = 0, U = 100;   // U = diametro base di un frutto
-  function resize() {
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
-    W = window.innerWidth; H = window.innerHeight;
-    canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr);
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    U = Math.max(84, Math.min(180, Math.min(W, H) * 0.2));
-  }
-  window.addEventListener('resize', resize);
-  resize();
-
-  // ---------- Audio (sintetizzato, nessun file) ----------
-  let ac = null, muted = store.get('franci-muto') === '1';
-  function audio() {
-    if (!ac) { try { ac = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) {} }
-    if (ac && ac.state === 'suspended') ac.resume();
-    return ac;
-  }
-  function noise(dur, freq, type, vol) {
-    if (muted || !audio()) return;
-    const n = Math.floor(ac.sampleRate * dur), buf = ac.createBuffer(1, n, ac.sampleRate);
-    const d = buf.getChannelData(0);
-    for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / n, 2);
-    const src = ac.createBufferSource(), fl = ac.createBiquadFilter(), g = ac.createGain();
-    src.buffer = buf; fl.type = type; fl.frequency.value = freq; g.gain.value = vol;
-    src.connect(fl).connect(g).connect(ac.destination); src.start();
-  }
-  function tone(freq, to, dur, vol, type, delay) {
-    if (muted || !audio()) return;
-    const t0 = ac.currentTime + (delay || 0), o = ac.createOscillator(), g = ac.createGain();
-    o.type = type || 'sine';
-    o.frequency.setValueAtTime(freq, t0); o.frequency.exponentialRampToValueAtTime(to, t0 + dur);
-    g.gain.setValueAtTime(vol, t0); g.gain.exponentialRampToValueAtTime(0.001, t0 + dur);
-    o.connect(g).connect(ac.destination); o.start(t0); o.stop(t0 + dur);
-  }
-  const sfx = {
-    slice() { noise(0.16, 1800 + Math.random() * 1200, 'bandpass', 0.5); tone(520, 180, 0.12, 0.12, 'triangle'); },
-    boom()  { noise(0.7, 320, 'lowpass', 1.0); tone(130, 35, 0.6, 0.5, 'sine'); },
-    combo(n) { for (let i = 0; i < Math.min(n, 5); i++) tone(520 * Math.pow(1.19, i), 520 * Math.pow(1.19, i), 0.14, 0.12, 'triangle', i * 0.07); },
-    over()  { tone(440, 220, 0.35, 0.15, 'triangle'); tone(330, 165, 0.5, 0.15, 'triangle', 0.3); },
-  };
-
-  // ---------- Stato ----------
-  let state = 'start';            // start | play | ending | paused | over
-  const DURATIONS = [[60, '1 min'], [120, '2 min'], [180, '3 min'], [300, '5 min'], [0, 'Senza limite']];
-  let duration = parseInt(store.get('franci-durata'), 10);          // secondi; 0 = senza limite
-  if (!DURATIONS.some(d => d[0] === duration)) duration = 120;
-  const recordKey = () => 'franci-record-' + duration;             // un record per ogni durata
-  let score = 0, lives = LIVES, best = +store.get(recordKey()) || 0;
-  let timeLeft = 0, timeUp = false, shownSec = -1;
-  let t = 0, nextWave = 0, launched = 0, endAt = 0, shake = 0, flash = 0;
-  let things = [], halves = [], splashes = [], drops = [], booms = [], texts = [], queue = [];
-  let speed = Math.max(0.4, Math.min(1.6, parseFloat(store.get('franci-velocita')) || 1));
-  let avoid = [];                 // immagini scelte dal giocatore, da non tagliare: { src, im }
-  const MAX_AVOID = 6;
-  const pointers = new Map();     // id -> { pts: [{x,y,time}], combo, lastHit }
-
-  const $ = id => document.getElementById(id);
-  const hud = $('hud'), heartsEl = $('hearts'), scoreEl = $('score');
-
-  function drawHud() {
-    scoreEl.textContent = score;
-    heartsEl.innerHTML = '';
-    for (let i = 0; i < LIVES; i++) {
-      const h = new Image(); h.src = 'assets/heart.png'; h.alt = '';
-      if (i >= lives) h.className = 'lost';
-      heartsEl.appendChild(h);
-    }
-  }
-  function drawTime() {
-    const el = $('time'), sec = Math.ceil(timeLeft);
-    if (sec === shownSec) return;
-    shownSec = sec;
-    el.textContent = duration ? '⏱ ' + Math.floor(sec / 60) + ':' + String(sec % 60).padStart(2, '0') : '';
-    el.classList.toggle('low', duration > 0 && sec <= 10);
-  }
-  function show(id) {
-    for (const s of document.querySelectorAll('.screen')) s.classList.toggle('on', s.id === id);
-  }
-  function bestText() { return best > 0 ? 'Record: ' + best : ''; }
-
-  function startGame() {
-    audio();
-    timeLeft = duration; timeUp = false; shownSec = -1; drawTime();
-    score = 0; lives = LIVES; t = 0; nextWave = 0.6; launched = 0; shake = 0; flash = 0;
-    things = []; halves = []; splashes = []; drops = []; booms = []; texts = []; queue = [];
-    pointers.clear();
-    state = 'play'; hud.hidden = false; show(null); drawHud();
-  }
-  function pauseGame() {
-    if (state !== 'play') return;
-    state = 'paused'; pointers.clear(); show('paused');
-  }
-  function resumeGame() { state = 'play'; show(null); }
-  function gameOver() {
-    state = 'over';
-    const isRecord = score > best;
-    if (isRecord) { best = score; store.set(recordKey(), best); }
-    $('overTitle').textContent = isRecord && score > 0 ? 'Nuovo record!' : timeUp ? 'Tempo scaduto!' : 'Bravo Franci!';
-    $('finalScore').textContent = score;
-    $('bestOver').textContent = bestText();
-    show('over'); sfx.over();
-  }
-
-  // ---------- Lanci ----------
-  const rand = (a, b) => a + Math.random() * (b - a);
-  function gravity() { return H * 1.15; }
-
-  function launch(isBomb) {
-    const kind = isBomb ? null : FRUITS[Math.floor(Math.random() * FRUITS.length)];
-    const size = U * (isBomb ? 1.05 : kind.size);
-    const g = gravity();
-    const x = rand(W * 0.12, W * 0.88), y = H + size * 0.6;
-    const apex = rand(H * 0.14, H * 0.42);
-    const vy = -Math.sqrt(2 * g * (y - apex));
-    const flight = 2 * -vy / g;
-    const vx = (rand(W * 0.2, W * 0.8) - x) / flight;
-    let im = null, hit = 0.5;
-    if (isBomb) {
-      const pick = Math.floor(Math.random() * (avoid.length + 1));
-      im = pick ? avoid[pick - 1].im : img.bomb;
-      hit = pick ? 0.44 : 0.36;
-    }
-    things.push({
-      bomb: isBomb, kind, size, x, y, vx, vy, im, hit,
-      rot: rand(-0.5, 0.5), vr: rand(-2.2, 2.2), seen: false,
-    });
-    launched++;
-  }
-
-  function planWave() {
-    const maxCount = Math.min(4, 1 + Math.floor(t / 14));
-    const count = 1 + Math.floor(Math.random() * maxCount);
-    const bombChance = t < 7 ? 0 : Math.min(0.26, 0.09 + t * 0.003);
-    let bombs = 0;
-    for (let i = 0; i < count; i++) {
-      const isBomb = bombs < 2 && Math.random() < bombChance;
-      if (isBomb) bombs++;
-      queue.push({ at: t + i * 0.16, bomb: isBomb });
-    }
-    if (bombs === count && count > 1) queue[queue.length - 1].bomb = false;   // mai solo bombe
-    nextWave = t + Math.max(0.85, 1.7 - t * 0.011);
-  }
-
-  // ---------- Taglio ----------
-  function distToSegment(px, py, ax, ay, bx, by) {
-    const dx = bx - ax, dy = by - ay, len = dx * dx + dy * dy;
-    let k = len ? ((px - ax) * dx + (py - ay) * dy) / len : 0;
-    k = Math.max(0, Math.min(1, k));
-    return Math.hypot(px - (ax + dx * k), py - (ay + dy * k));
-  }
-
-  function sliceFruit(o, ang, p) {
-    let r = ang - Math.PI / 2;                 // il taglio segue la direzione del dito
-    while (r > Math.PI / 2) r -= Math.PI;
-    while (r < -Math.PI / 2) r += Math.PI;
-    const push = U * 1.5, nx = Math.cos(r), ny = Math.sin(r);
-    for (const [suffix, dir] of [['_a', -1], ['_b', 1]]) {
-      halves.push({
-        im: img[o.kind.id + suffix], size: o.size * 0.92,
-        x: o.x + nx * dir * o.size * 0.18, y: o.y + ny * dir * o.size * 0.18,
-        vx: o.vx * 0.6 + nx * dir * push, vy: Math.min(o.vy, 0) * 0.5 + ny * dir * push - U * 0.8,
-        rot: r, vr: dir * rand(1.5, 4),
-      });
-    }
-    splashes.push({ im: img['splash_' + o.kind.splash], x: o.x, y: o.y, size: o.size * 1.9, rot: rand(0, 6.28), age: 0 });
-    for (let i = 0; i < 9; i++) {
-      const a = rand(0, 6.28), s = rand(U * 1.2, U * 4);
-      drops.push({ x: o.x, y: o.y, vx: Math.cos(a) * s, vy: Math.sin(a) * s - U, r: rand(3, 8), color: JUICE[o.kind.splash], age: 0 });
-    }
-    score++; scoreEl.textContent = score;
-    p.combo = (t - p.lastHit < 0.35) ? p.combo + 1 : 1;
-    p.lastHit = t; p.cx = o.x; p.cy = o.y;
-    sfx.slice();
-  }
-
-  function hitBomb(o) {
-    booms.push({ x: o.x, y: o.y, size: o.size * 2.6, age: 0 });
-    things = things.filter(x => !x.bomb);      // via le altre bombe: un colpo alla volta
-    queue = queue.filter(q => !q.bomb);
-    lives--; drawHud(); shake = 0.5; flash = 0.35; sfx.boom();
-    for (const p of pointers.values()) p.combo = 0;
-    nextWave = Math.max(nextWave, t + 1.3);
-    if (lives <= 0) { state = 'ending'; endAt = t + 1.1; queue = []; }
-  }
-
-  function closeCombo(p) {
-    if (p.combo >= 3) {
-      score += p.combo; scoreEl.textContent = score;
-      texts.push({ text: 'Combo x' + p.combo + '!  +' + p.combo, x: p.cx, y: p.cy, age: 0 });
-      sfx.combo(p.combo);
-    }
-    p.combo = 0;
-  }
-
-  function swipe(p, ax, ay, bx, by) {
-    if (state !== 'play') return;
-    if (Math.hypot(bx - ax, by - ay) < 2) return;
-    const ang = Math.atan2(by - ay, bx - ax);
-    for (const o of things.slice()) {
-      if (o.cut) continue;
-      if (distToSegment(o.x, o.y, ax, ay, bx, by) > o.size * o.hit) continue;
-      o.cut = true;
-      if (o.bomb) { hitBomb(o); return; }
-      sliceFruit(o, ang, p);
-    }
-    things = things.filter(o => !o.cut);
-  }
-
-  // ---------- Input ----------
-  function pos(e) { return { x: e.clientX, y: e.clientY, time: performance.now() }; }
-  canvas.addEventListener('pointerdown', e => {
-    audio();
-    try { canvas.setPointerCapture(e.pointerId); } catch (err) {}
-    pointers.set(e.pointerId, { pts: [pos(e)], combo: 0, lastHit: -9, cx: 0, cy: 0 });
-  });
-  canvas.addEventListener('pointermove', e => {
-    const p = pointers.get(e.pointerId);
-    if (!p) return;
-    const events = e.getCoalescedEvents ? e.getCoalescedEvents() : [];
-    for (const ev of (events.length ? events : [e])) {
-      const last = p.pts[p.pts.length - 1], cur = pos(ev);
-      swipe(p, last.x, last.y, cur.x, cur.y);
-      p.pts.push(cur);
-    }
-  });
-  function lift(e) {
-    const p = pointers.get(e.pointerId);
-    if (p) { closeCombo(p); p.done = true; }
-  }
-  canvas.addEventListener('pointerup', lift);
-  canvas.addEventListener('pointercancel', lift);
-  document.addEventListener('contextmenu', e => e.preventDefault());
-
-  $('btnStart').onclick = startGame;
-  $('btnAgain').onclick = startGame;
-  $('btnResume').onclick = resumeGame;
-  $('pause').onclick = pauseGame;
-  const muteBtn = $('mute');
-  muteBtn.textContent = muted ? '🔇' : '🔊';
-  muteBtn.onclick = () => {
-    muted = !muted; store.set('franci-muto', muted ? '1' : '0');
-    muteBtn.textContent = muted ? '🔇' : '🔊';
-  };
-  document.addEventListener('visibilitychange', () => { if (document.hidden) pauseGame(); });
-  document.addEventListener('keydown', e => {
-    if (e.key === 'Escape' || e.key === 'p') { state === 'paused' ? resumeGame() : pauseGame(); }
-  });
-  $('bestStart').textContent = bestText();
-
-  // ---------- Impostazioni ----------
-  let backTo = 'start';
-  function openSettings(from) { backTo = from; show('settings'); }
-  $('btnSettings1').onclick = () => openSettings('start');
-  $('btnSettings2').onclick = () => openSettings('paused');
-  $('btnBack').onclick = () => show(backTo);
-
-  const speedEl = $('speed');
-  function showSpeed() {
-    const name = speed < 0.75 ? 'lenta' : speed <= 1.15 ? 'normale' : 'veloce';
-    $('speedLabel').textContent = name + ' (×' + speed.toFixed(1) + ')';
-  }
-  speedEl.value = speed; showSpeed();
-  speedEl.oninput = () => { speed = parseFloat(speedEl.value) || 1; store.set('franci-velocita', speed); showSpeed(); };
-
-  function renderDurations() {
-    const box = $('durations');
-    box.innerHTML = '';
-    for (const [sec, label] of DURATIONS) {
-      const b = document.createElement('button');
-      b.className = 'alt' + (sec === duration ? ' sel' : '');
-      b.textContent = label;
-      b.onclick = () => {
-        duration = sec; store.set('franci-durata', sec);
-        best = +store.get(recordKey()) || 0;
-        $('bestStart').textContent = bestText();
-        if (state === 'paused') { timeLeft = sec; shownSec = -1; drawTime(); }   // a partita in corso il tempo riparte
-        renderDurations();
-      };
-      box.appendChild(b);
-    }
-  }
-  renderDurations();
-
-  function addAvoidSrc(src) {
-    const im = new Image(); im.src = src;
-    avoid.push({ src, im });
-  }
-  function saveAvoid() { store.set('franci-evitare', JSON.stringify(avoid.map(a => a.src))); }
-  function renderAvoid() {
-    const list = $('avoidList');
-    list.innerHTML = '<div><img src="assets/bomb.png" alt="Bomba"></div>';
-    avoid.forEach((a, i) => {
-      const box = document.createElement('div'), pic = new Image(), del = document.createElement('button');
-      pic.src = a.src; pic.alt = 'Foto ' + (i + 1);
-      del.textContent = '✕'; del.setAttribute('aria-label', 'Togli la foto ' + (i + 1));
-      del.onclick = () => { avoid.splice(i, 1); saveAvoid(); renderAvoid(); };
-      box.append(pic, del); list.appendChild(box);
-    });
-    $('addLabel').style.display = avoid.length >= MAX_AVOID ? 'none' : '';
-  }
-  try { for (const src of JSON.parse(store.get('franci-evitare') || '[]').slice(0, MAX_AVOID)) addAvoidSrc(src); } catch (e) {}
-  renderAvoid();
-
-  // La foto scelta viene ritagliata a cerchio con un bordo rosso, come segnale di "non toccare"
-  $('addAvoid').onchange = e => {
-    const file = e.target.files[0];
-    e.target.value = '';
-    if (!file || avoid.length >= MAX_AVOID) return;
-    const url = URL.createObjectURL(file), im = new Image();
-    im.onload = () => {
-      const S = 256, cv = document.createElement('canvas'), x = cv.getContext('2d');
-      cv.width = cv.height = S;
-      x.save();
-      x.beginPath(); x.arc(S / 2, S / 2, S / 2 - 10, 0, 7); x.clip();
-      x.fillStyle = '#fff'; x.fillRect(0, 0, S, S);
-      const k = Math.max(S / im.naturalWidth, S / im.naturalHeight), w = im.naturalWidth * k, h = im.naturalHeight * k;
-      x.drawImage(im, (S - w) / 2, (S - h) / 2, w, h);
-      x.restore();
-      x.lineWidth = 14; x.strokeStyle = '#e8131b';
-      x.beginPath(); x.arc(S / 2, S / 2, S / 2 - 10, 0, 7); x.stroke();
-      x.lineWidth = 4; x.strokeStyle = '#5a0005';
-      x.beginPath(); x.arc(S / 2, S / 2, S / 2 - 3, 0, 7); x.stroke();
-      URL.revokeObjectURL(url);
-      try { addAvoidSrc(cv.toDataURL('image/png')); saveAvoid(); renderAvoid(); } catch (err) {}
-    };
-    im.onerror = () => URL.revokeObjectURL(url);
-    im.src = url;
-  };
-
-  // Mascotte facoltativa: compare solo se esiste assets/mascotte.png (o .jpg)
-  (function loadMascot(files) {
-    if (!files.length) return;
-    const probe = new Image();
-    probe.onload = () => { for (const m of document.querySelectorAll('.mascot')) { m.src = probe.src; m.classList.add('on'); } };
-    probe.onerror = () => loadMascot(files.slice(1));
-    probe.src = 'assets/' + files[0];
-  })(['mascotte.png', 'mascotte.jpg', 'mascotte.webp']);
-
-  // ---------- Aggiornamento ----------
-  function update(dt) {
-    t += dt;
-    const g = gravity();
-
-    if (state === 'play') {
-      if (t >= nextWave) planWave();
-      while (queue.length && queue[0].at <= t) launch(queue.shift().bomb);
-    } else if (state === 'ending' && t >= endAt) {
-      gameOver();
-    }
-
-    for (const o of things) {
-      o.vy += g * dt; o.x += o.vx * dt; o.y += o.vy * dt; o.rot += o.vr * dt;
-      if (o.y < H) o.seen = true;
-      if (o.seen && o.y > H + o.size) {
-        o.gone = true;
-        if (!o.bomb && MISS_COSTS_LIFE && state === 'play') {
-          lives--; drawHud();
-          if (lives <= 0) { state = 'ending'; endAt = t + 0.5; queue = []; }
-        }
-      }
-    }
-    things = things.filter(o => !o.gone);
-
-    for (const h of halves) { h.vy += g * dt; h.x += h.vx * dt; h.y += h.vy * dt; h.rot += h.vr * dt; }
-    halves = halves.filter(h => h.y < H + h.size * 2);
-    for (const d of drops) { d.vy += g * dt; d.x += d.vx * dt; d.y += d.vy * dt; d.age += dt; }
-    drops = drops.filter(d => d.age < 0.7);
-    for (const s of splashes) s.age += dt;
-    splashes = splashes.filter(s => s.age < 1.6);
-    for (const b of booms) b.age += dt;
-    booms = booms.filter(b => b.age < 0.7);
-    for (const x of texts) { x.age += dt; x.y -= 40 * dt; }
-    texts = texts.filter(x => x.age < 1.1);
-
-    for (const p of pointers.values()) if (p.combo && t - p.lastHit > 0.35) closeCombo(p);
-    shake = Math.max(0, shake - dt); flash = Math.max(0, flash - dt);
-  }
-
-  // ---------- Disegno ----------
-  function sprite(im, x, y, size, rot, alpha) {
-    if (!im || !im.naturalWidth) return;
-    const k = size / Math.max(im.naturalWidth, im.naturalHeight);
-    const w = im.naturalWidth * k, h = im.naturalHeight * k;
-    ctx.save();
-    ctx.translate(x, y); ctx.rotate(rot);
-    if (alpha !== undefined) ctx.globalAlpha = alpha;
-    ctx.drawImage(im, -w / 2, -h / 2, w, h);
-    ctx.restore();
-  }
-
-  function drawTrails() {
-    const now = performance.now();
-    for (const [id, p] of pointers) {
-      p.pts = p.pts.filter(q => now - q.time < 160);
-      if (p.done && p.pts.length < 2) { pointers.delete(id); continue; }
-      const n = p.pts.length;
-      if (n < 2) continue;
-      ctx.lineCap = 'round'; ctx.lineJoin = 'round';
-      for (const [color, width] of [['rgba(120,220,255,.55)', 1.9], ['#fff', 1]]) {
-        ctx.strokeStyle = color;
-        for (let i = 1; i < n; i++) {
-          ctx.lineWidth = (2 + 12 * i / n) * width;
-          ctx.beginPath(); ctx.moveTo(p.pts[i - 1].x, p.pts[i - 1].y); ctx.lineTo(p.pts[i].x, p.pts[i].y); ctx.stroke();
-        }
-      }
-    }
-  }
-
-  function draw() {
-    ctx.clearRect(0, 0, W, H);
-    ctx.save();
-    if (shake > 0) ctx.translate(rand(-1, 1) * shake * 30, rand(-1, 1) * shake * 30);
-
-    for (const s of splashes) {
-      const grow = Math.min(1, 0.55 + s.age * 5);
-      sprite(s.im, s.x, s.y, s.size * grow, s.rot, Math.min(0.85, (1.6 - s.age) * 1.1));
-    }
-    for (const h of halves) sprite(h.im, h.x, h.y, h.size, h.rot);
-    for (const o of things) sprite(o.bomb ? o.im : img[o.kind.id], o.x, o.y, o.size, o.rot);
-    for (const d of drops) {
-      ctx.globalAlpha = 1 - d.age / 0.7; ctx.fillStyle = d.color;
-      ctx.beginPath(); ctx.arc(d.x, d.y, d.r, 0, 6.3); ctx.fill();
-    }
-    ctx.globalAlpha = 1;
-    for (const b of booms) {
-      const k = b.age / 0.7;
-      sprite(img.explosion, b.x, b.y, b.size * (0.4 + 0.75 * Math.min(1, k * 3)), 0, 1 - k * k);
-    }
-    drawTrails();
-    for (const x of texts) {
-      ctx.globalAlpha = Math.min(1, (1.1 - x.age) * 2.5);
-      ctx.font = '900 ' + Math.round(U * 0.42) + 'px "Trebuchet MS", "Segoe UI", sans-serif';
-      ctx.textAlign = 'center'; ctx.lineWidth = 7; ctx.strokeStyle = '#7a3b00'; ctx.fillStyle = '#ffd83a';
-      const tx = Math.max(U * 1.4, Math.min(W - U * 1.4, x.x));
-      ctx.strokeText(x.text, tx, x.y); ctx.fillText(x.text, tx, x.y);
-    }
-    ctx.globalAlpha = 1;
-    ctx.restore();
-    if (flash > 0) { ctx.fillStyle = 'rgba(255,255,255,' + flash * 1.6 + ')'; ctx.fillRect(0, 0, W, H); }
-  }
-
-  let last = performance.now();
-  function frame(now) {
-    const dt = Math.min(0.033, (now - last) / 1000);
-    last = now;
-    if (state === 'play' && duration) {          // il tempo scorre in secondi veri, anche a velocità lenta
-      timeLeft = Math.max(0, timeLeft - dt);
-      drawTime();
-      if (timeLeft <= 0) { timeUp = true; state = 'ending'; endAt = t + 0.5; queue = []; }
-    }
-    if (state === 'play' || state === 'ending') update(dt * speed);
-    draw();
-    requestAnimationFrame(frame);
-  }
-  requestAnimationFrame(frame);
-
-  // App installabile: salva i file per giocare anche senza rete (solo dove il browser lo consente)
   try {
     if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
       navigator.serviceWorker.register('sw.js').catch(() => {});
     }
   } catch (e) {}
-
-  // Ganci usati solo per i test automatici
-  window.__game = { get state() { return state; }, get score() { return score; }, get lives() { return lives; },
-    get things() { return things; }, get pending() { return pendingImages; }, get avoid() { return avoid; }, get speed() { return speed; }, get timeLeft() { return timeLeft; }, set timeLeft(v) { timeLeft = v; }, launch, update, startGame };
 })();
 </script>
 </body>
