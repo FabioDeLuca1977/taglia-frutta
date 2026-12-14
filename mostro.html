@@ -70,6 +70,9 @@
   }
   .drag.go { transition: left .28s ease-in, top .28s ease-in, transform .28s ease-in, opacity .28s; }
   .drag.back { transition: left .45s cubic-bezier(.3, 1.4, .6, 1), top .45s cubic-bezier(.3, 1.4, .6, 1), transform .45s, opacity .45s .1s; }
+  .hint { position: fixed; z-index: 4; pointer-events: none; }
+  .hint img { width: 100%; height: 100%; object-fit: contain; opacity: .8; }
+  .hint span { position: absolute; left: 38%; top: 48%; line-height: 1; filter: drop-shadow(0 4px 3px rgba(0, 0, 0, .45)); }
   .spark { position: fixed; z-index: 6; width: 44px; pointer-events: none; animation: fly 1s ease-out forwards; }
 
   @keyframes pop { from { transform: scale(.6); } 70% { transform: scale(1.06); } }
@@ -302,6 +305,7 @@
     pose('sorriso');
     busy = false;
     request();
+    scheduleHint(round === 0 ? HINT_FIRST : HINT_IDLE);
   }
 
   function startGame() {
@@ -310,11 +314,45 @@
     show(null); drawMeter(); newRound();
   }
 
+  // ---------- La manina che mostra il gesto ----------
+  // Compare alla prima richiesta e ogni volta che il bambino resta fermo per un po'.
+  const HINT_FIRST = 1500, HINT_IDLE = 7000, HINT_AFTER_MISTAKE = 3000;
+  let hintTimer = 0, hintEl = null;
+  function hideHint() {
+    clearTimeout(hintTimer);
+    if (hintEl) { hintEl.remove(); hintEl = null; }
+  }
+  function scheduleHint(ms) { clearTimeout(hintTimer); hintTimer = setTimeout(showHint, ms); }
+  function showHint() {
+    if (busy || drag || !playing || hintEl) return;
+    const src = [...tray.children].find(f => f.getAttribute('src') === target.img);
+    if (!src) return;
+    const r = src.getBoundingClientRect(), m = monster.getBoundingClientRect();
+    const el = document.createElement('div');
+    el.className = 'hint';
+    el.style.cssText = 'left:' + r.left + 'px;top:' + r.top + 'px;width:' + r.width + 'px;height:' + r.height + 'px';
+    const food = new Image(); food.src = target.img; food.alt = '';
+    const hand = document.createElement('span'); hand.textContent = '👆'; hand.style.fontSize = r.width * 0.8 + 'px';
+    el.append(food, hand);
+    document.body.appendChild(el);
+    hintEl = el;
+    const dx = m.left + m.width / 2 - (r.left + r.width / 2), dy = m.top + m.height * 0.38 - (r.top + r.height / 2);
+    const end = 'translate(' + dx + 'px,' + dy + 'px)';
+    const anim = el.animate([
+      { transform: 'translate(0,0) scale(1)', opacity: 0, offset: 0 },
+      { transform: 'translate(0,0) scale(1.15)', opacity: 1, offset: 0.2 },
+      { transform: end + ' scale(1.15)', opacity: 1, offset: 0.8 },
+      { transform: end + ' scale(.4)', opacity: 0, offset: 1 },
+    ], { duration: 2000, iterations: 2, easing: 'ease-in-out' });
+    anim.onfinish = () => { if (hintEl === el) { hideHint(); scheduleHint(HINT_IDLE); } };
+  }
+
   // ---------- Trascinamento ----------
   let drag = null;   // { el, food, from, id }
   function grab(e, food, src) {
     if (busy || drag) return;
     e.preventDefault();
+    hideHint();
     audio();
     const r = src.getBoundingClientRect();
     const el = new Image();
@@ -337,7 +375,7 @@
     // zona "bocca" generosa: la parte centrale del mostro
     const inMouth = e.clientX > m.left + m.width * 0.18 && e.clientX < m.right - m.width * 0.18 &&
                     e.clientY > m.top + m.height * 0.08 && e.clientY < m.top + m.height * 0.8;
-    if (e.type === 'pointercancel' || !inMouth) { sendBack(d, false); pose('sorriso'); return; }
+    if (e.type === 'pointercancel' || !inMouth) { sendBack(d, false); pose('sorriso'); scheduleHint(HINT_AFTER_MISTAKE); return; }
     if (d.food === target) feed(d, m); else refuse(d);
   }
   window.addEventListener('pointermove', move);
@@ -357,6 +395,7 @@
     sfx.yuck();
     say(d.food.sock ? WORDS[lang()].sock : WORDS[lang()].yuck);
     sendBack(d, true);
+    scheduleHint(HINT_AFTER_MISTAKE);
   }
 
   function feed(d, m) {
@@ -372,10 +411,11 @@
     sfx.chomp();
     say(eaten);
 
-    if (eaten < need) { pose('sorriso', 'chew', 950); return; }
+    if (eaten < need) { pose('sorriso', 'chew', 950); scheduleHint(HINT_IDLE); return; }
 
     // richiesta completata
     busy = true;
+    hideHint();
     pose('sorriso', 'chew');
     setTimeout(() => {
       round++; drawMeter();
@@ -440,7 +480,7 @@
 
   // Ganci usati solo per i test automatici
   window.__mostro = { get round() { return round; }, get need() { return need; }, get eaten() { return eaten; },
-    get target() { return target; }, get busy() { return busy; }, get playing() { return playing; } };
+    get target() { return target; }, get busy() { return busy; }, get playing() { return playing; }, get hint() { return !!hintEl; } };
 })();
 </script>
 </body>
